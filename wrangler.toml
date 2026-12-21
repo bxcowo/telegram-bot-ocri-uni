@@ -1,0 +1,12 @@
+name = "telegram-bot-ocri-uni"
+main = "src/entry.py"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["python_workers"]
+
+[[d1_databases]]
+binding = "ocri_uni_db"
+database_name = "ocri-uni-db"
+database_id = "419dc2f6-42ed-48f5-bc31-cdbb3413e4b3"
+
+[vars]
+TELEGRAM_CHANNEL_ID = "@ocri_uni_alertas"
