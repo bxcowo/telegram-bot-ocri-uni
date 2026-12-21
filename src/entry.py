@@ -1,4 +1,5 @@
-from json.decoder import JSONDecodeError
+from datetime import UTC, datetime
+from xml.etree.ElementTree import ParseError
 
 from workers import Response, WorkerEntrypoint
 
@@ -12,17 +13,25 @@ from telegram_bot_ocri_uni import (
 
 
 class Default(WorkerEntrypoint):
-    async def fetch(self):
+    async def fetch(self, request):
         try:
             feed = await get_feed()
             parsed_feed = parse(feed)
-            for publication in parsed_feed:
-                db_publication = await find_publications(
-                    self.env.ocri_uni_db, publication["id"]
-                )
-                if not db_publication:
-                    await add_publication(self.env.ocri_uni_db, publication)
-                    await send_message(self.env.telegram_bot_token, publication)
-            return Response(200)
-        except JSONDecodeError as e:
-            return Response(str(e), status=500)
+        except (RuntimeError, ParseError) as e:
+            return Response(str(e), status=502)
+
+        for publication in parsed_feed:
+            db_publication = await find_publications(
+                self.env.ocri_uni_db, publication["id"]
+            )
+            if db_publication:
+                continue
+            await send_message(
+                self.env.TELEGRAM_BOT_TOKEN,
+                self.env.TELEGRAM_CHANNEL_ID,
+                publication,
+            )
+            publication["notified_at"] = datetime.now(UTC).isoformat()
+            await add_publication(self.env.ocri_uni_db, publication)
+
+        return Response("OK")
