@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 from xml.etree.ElementTree import ParseError
 
@@ -23,6 +24,9 @@ class Default(WorkerEntrypoint):
             if await find_publications(self.env.ocri_uni_db, publication["id"]):
                 continue
             if not dry_run:
+                if sent:
+                    # Telegram allows ~20 messages/minute per channel; space out bursts.
+                    await asyncio.sleep(3.5)
                 await send_message(
                     self.env.TELEGRAM_BOT_TOKEN,
                     self.env.TELEGRAM_CHANNEL_ID,
