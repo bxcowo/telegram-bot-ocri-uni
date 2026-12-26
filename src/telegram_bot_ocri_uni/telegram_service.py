@@ -22,21 +22,20 @@ def format_message(publication: dict) -> str:
     return f'<b>{title}</b>\n\n<a href="{url}">Ver publicación</a>'
 
 
-async def send_message(bot_token: str, chat_id: str, publication: dict) -> None:
+async def send_message(bot: telegram.Bot, chat_id: str, publication: dict) -> None:
+    """Send one publication using an already initialized bot (``async with Bot(...)``)."""
     text = format_message(publication)
     photo = full_size_image(publication.get("thumbnail"))
-    bot = telegram.Bot(token=bot_token)
-    async with bot:
-        if photo:
-            try:
-                await bot.send_photo(
-                    chat_id=chat_id,
-                    photo=photo,
-                    caption=text,
-                    parse_mode=ParseMode.HTML,
-                )
-                return
-            except BadRequest:
-                # Telegram could not fetch or accept the image; fall back to plain text.
-                pass
-        await bot.send_message(chat_id=chat_id, text=text, parse_mode=ParseMode.HTML)
+    if photo:
+        try:
+            await bot.send_photo(
+                chat_id=chat_id,
+                photo=photo,
+                caption=text,
+                parse_mode=ParseMode.HTML,
+            )
+            return
+        except BadRequest:
+            # Telegram could not fetch or accept the image; fall back to plain text.
+            pass
+    await bot.send_message(chat_id=chat_id, text=text, parse_mode=ParseMode.HTML)
