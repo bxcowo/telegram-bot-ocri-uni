@@ -12,7 +12,7 @@ def parse(body: str) -> list[dict]:
 
     for entry in root.findall("atom:entry", NAMESPACES):
         link = entry.find("atom:link[@rel='alternate']", NAMESPACES)
-        thumbnail = entry.find("atom:media:thumbnail", NAMESPACES)
+        thumbnail = entry.find("media:thumbnail", NAMESPACES)
         publications.append(
             {
                 "id": entry.findtext("atom:id", namespaces=NAMESPACES),

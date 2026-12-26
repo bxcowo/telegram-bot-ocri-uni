@@ -14,5 +14,5 @@ async def add_publication(db, publication):
             publication["published_at"],
             publication["notified_at"],
         )
-        .execute()
+        .run()
     )
