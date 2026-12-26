@@ -2,6 +2,12 @@ name = "telegram-bot-ocri-uni"
 main = "src/entry.py"
 compatibility_date = "2026-12-20"
 compatibility_flags = ["python_workers"]
+# Only the cron runs the bot; no public URL.
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = true
 
 [[d1_databases]]
 binding = "ocri_uni_db"
