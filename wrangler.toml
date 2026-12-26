@@ -10,3 +10,6 @@ database_id = "419dc2f6-42ed-48f5-bc31-cdbb3413e4b3"
 
 [vars]
 TELEGRAM_CHANNEL_ID = "@convocatorias_uni"
+
+[triggers]
+crons = ["*/30 * * * *"]

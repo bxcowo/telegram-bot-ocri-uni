@@ -13,25 +13,33 @@ from telegram_bot_ocri_uni import (
 
 
 class Default(WorkerEntrypoint):
-    async def fetch(self, request):
-        try:
-            feed = await get_feed()
-            parsed_feed = parse(feed)
-        except (RuntimeError, ParseError) as e:
-            return Response(str(e), status=502)
-
-        for publication in parsed_feed:
-            db_publication = await find_publications(
-                self.env.ocri_uni_db, publication["id"]
-            )
-            if db_publication:
+    async def notify_new_publications(self) -> int:
+        feed = await get_feed()
+        # DRY_RUN=1 records publications without messaging the channel (tests, seeding).
+        dry_run = str(getattr(self.env, "DRY_RUN", "") or "") == "1"
+        sent = 0
+        # The feed lists newest first; notify oldest first so the channel stays in order.
+        for publication in reversed(parse(feed)):
+            if await find_publications(self.env.ocri_uni_db, publication["id"]):
                 continue
-            await send_message(
-                self.env.TELEGRAM_BOT_TOKEN,
-                self.env.TELEGRAM_CHANNEL_ID,
-                publication,
-            )
+            if not dry_run:
+                await send_message(
+                    self.env.TELEGRAM_BOT_TOKEN,
+                    self.env.TELEGRAM_CHANNEL_ID,
+                    publication,
+                )
             publication["notified_at"] = datetime.now(UTC).isoformat()
             await add_publication(self.env.ocri_uni_db, publication)
+            sent += 1
+        return sent
 
-        return Response("OK")
+    async def fetch(self, request):
+        try:
+            sent = await self.notify_new_publications()
+        except (RuntimeError, ParseError) as e:
+            return Response(str(e), status=502)
+        return Response(f"OK: {sent} sent")
+
+    async def scheduled(self, controller, *args):
+        sent = await self.notify_new_publications()
+        print(f"scheduled run: {sent} sent")
